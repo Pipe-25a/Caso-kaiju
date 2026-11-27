@@ -10,14 +10,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.datacore.kaijuapp.data.local.KaijuDatabase
 import com.datacore.kaijuapp.naturalresources.notificaciones.NotificacionHelper
+import com.datacore.kaijuapp.repository.InventarioRepository
+import com.datacore.kaijuapp.repository.MovimientoRepository
 import com.datacore.kaijuapp.ui.screen.MainScreen
 import com.datacore.kaijuapp.ui.theme.KaijuAppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // El canal se crea una sola vez, fuera de la composición
+
+        val db = KaijuDatabase.getInstance(this)
+        InventarioRepository.inicializar(db.productoDao())
+        MovimientoRepository.inicializar(db.movimientoDao())
+
         NotificacionHelper.crearCanal(this)
 
         setContent {
@@ -29,7 +36,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// En Android 12 o menos el permiso no existe, así que no hace nada
 @Composable
 private fun SolicitarPermisoNotificaciones() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -37,7 +43,7 @@ private fun SolicitarPermisoNotificaciones() {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* si lo niega, mostrar() simplemente no muestra nada */ }
+    ) { }
 
     LaunchedEffect(Unit) {
         if (!NotificacionHelper.tienePermiso(context)) {

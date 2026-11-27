@@ -22,16 +22,18 @@ import com.datacore.kaijuapp.ui.components.HomeHeader
 import com.datacore.kaijuapp.ui.components.KaijuEasterEggDialog
 import com.datacore.kaijuapp.ui.theme.*
 import com.datacore.kaijuapp.viewmodel.KaijuEasterEggViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMenu(
     nombreUsuario: String,
     rol: String,
+    cantidadAlertas: Int = 0,
     onCatalogo: () -> Unit,
     onMovimientos: () -> Unit,
+    onAlertas: (() -> Unit)? = null,
     onUsuarios: (() -> Unit)? = null,
     onCerrarSesion: () -> Unit,
-    // NUEVO: ViewModel del Easter egg (no cambia cómo llamas a PantallaMenu)
     easterEggVm: KaijuEasterEggViewModel = viewModel(
         factory = viewModelFactory {
             initializer { KaijuEasterEggViewModel(PokemonRepository(PokeApiClient.api)) }
@@ -52,36 +54,53 @@ fun PantallaMenu(
                 actions = {
                     TextButton(onClick = onCerrarSesion) {
                         Text("Cerrar sesión", color = KaijuYellow)
-                    } }) }
+                    }
+                }
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(16.dp)
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
-                modifier = Modifier.clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { easterEggVm.onEasterEggClick() }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { easterEggVm.onEasterEggClick() },
+                contentAlignment = Alignment.Center
             ) {
                 HomeHeader()
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Hola, $nombreUsuario",
-                style = MaterialTheme.typography.headlineMedium,
-                color = KaijuOnDark
-            )
-            Text(
-                text = "Rol: $rol",
-                style = MaterialTheme.typography.bodyMedium,
-                color = KaijuYellow
-            )
-            Spacer(Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = KaijuDarkPurple,
+                    contentColor = KaijuOnDark
+                ),
+                border = BorderStroke(1.dp, KaijuPurple)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "Hola, $nombreUsuario",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = KaijuYellow
+                    )
+                    Text(
+                        "Perfil: $rol",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KaijuGrayText
+                    )
+                }
+            }
+
             Button(
                 onClick = onCatalogo,
                 modifier = Modifier.fillMaxWidth(),
@@ -89,29 +108,58 @@ fun PantallaMenu(
                     containerColor = KaijuYellow,
                     contentColor = MaterialTheme.colorScheme.onTertiary
                 )
-            ) { Text("Catálogo", fontWeight = FontWeight.Bold) }
+            ) { Text("Catálogo de productos", fontWeight = FontWeight.Bold) }
+
             Button(
                 onClick = onMovimientos,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KaijuPurple,
-                    contentColor = KaijuOnDark
+                    containerColor = KaijuYellow,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
                 )
-            ) { Text("Movimientos") }
+            ) { Text("Movimientos de inventario", fontWeight = FontWeight.Bold) }
+
+            if (onAlertas != null) {
+                Button(
+                    onClick = onAlertas,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = KaijuPurple,
+                        contentColor = KaijuYellow
+                    )
+                ) {
+                    Text(
+                        if (cantidadAlertas > 0) "Alertas de stock ($cantidadAlertas)" else "Alertas de stock",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (onUsuarios != null) {
+                Button(
+                    onClick = onUsuarios,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = KaijuPurple,
+                        contentColor = KaijuYellow
+                    )
+                ) { Text("Gestión de usuarios", fontWeight = FontWeight.Bold) }
+            }
+
             OutlinedButton(
-                onClick = { onUsuarios?.invoke() },
-                enabled = onUsuarios != null,
+                onClick = { easterEggVm.invocarKaiju() },
                 modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, KaijuPurpleLight),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = KaijuPurpleLight)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = KaijuYellow)
             ) {
-                Text(if (onUsuarios != null) "Usuarios" else "Usuarios (próximamente)")
+                Text("Radar Kaiju (API Externa)")
             }
         }
     }
+
     KaijuEasterEggDialog(
         estado = easterEgg,
-        onReintentar = easterEggVm::invocarKaiju,
-        onCerrar = easterEggVm::cerrar
+        onCerrar = { easterEggVm.cerrar() },
+        onReintentar = { easterEggVm.invocarKaiju() }
     )
 }

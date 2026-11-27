@@ -3,6 +3,7 @@ package com.datacore.kaijuapp.model
 data class FormularioLoginEstado(
     val usuario: String = "",
     val clave: String = "",
+    val cargando: Boolean = false,
     val errores: ErroresLogin = ErroresLogin()
 )
 data class ErroresLogin(

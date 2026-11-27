@@ -6,43 +6,39 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.naturalresources.notificaciones.NotificacionHelper
-import com.datacore.kaijuapp.ui.screen.PantallaAgregarProducto
-import com.datacore.kaijuapp.ui.screen.PantallaCatalogo
-import com.datacore.kaijuapp.ui.screen.PantallaDetallesMovimiento
-import com.datacore.kaijuapp.ui.screen.PantallaLogin
-import com.datacore.kaijuapp.ui.screen.PantallaMenu
-import com.datacore.kaijuapp.ui.screen.PantallaModificarProducto
-import com.datacore.kaijuapp.ui.screen.PantallaMovimiento
+import com.datacore.kaijuapp.ui.screen.*
 import com.datacore.kaijuapp.viewmodel.InventarioViewModel
 import com.datacore.kaijuapp.viewmodel.MovimientoViewModel
 import com.datacore.kaijuapp.viewmodel.SesionViewModel
+import com.datacore.kaijuapp.viewmodel.UsuariosViewModel
 
 @Composable
 fun AppNavHost(
-    // El NavController y los ViewModels ahora se crean en MainScreen
-    // y se reciben aquí, así la barra inferior y el NavHost comparten lo mismo
     navController: NavHostController,
     sesionViewModel: SesionViewModel,
     inventarioViewModel: InventarioViewModel,
     movimientoViewModel: MovimientoViewModel,
-    // Aplica el padding del Scaffold para que la barra no tape el contenido
     modifier: Modifier = Modifier
 ) {
     val productos by inventarioViewModel.productos.collectAsState()
     val movimientos by movimientoViewModel.movimientos.collectAsState()
     val usuario by sesionViewModel.usuarioActual.collectAsState()
     val context = LocalContext.current
-    // Recalcula la alerta del producto con menor stock con la lista YA actualizada
-    // (se usa .value y no `productos` porque este último aún tiene la lista vieja dentro del lambda)
+
     val refrescarAlerta = {
         NotificacionHelper.actualizarAlertaStock(context, inventarioViewModel.productos.value)
     }
+
+    val puedeGestionarInventario = usuario?.rol == Roles.ADMINISTRADOR || usuario?.rol == Roles.ENCARGADO
+    val alertasActivas = productos.count { it.stockActual <= it.stockMin }
 
     NavHost(
         navController = navController,
@@ -54,7 +50,6 @@ fun AppNavHost(
                 viewModel = sesionViewModel,
                 onLoginExitoso = {
                     navController.navigate(Rutas.Menu.ruta) {
-                        // saca el login del historial: "atrás" no vuelve al login
                         popUpTo(Rutas.Login.ruta) { inclusive = true }
                     }
                 }
@@ -64,9 +59,15 @@ fun AppNavHost(
             PantallaMenu(
                 nombreUsuario = usuario?.nombre ?: "",
                 rol = usuario?.rol ?: "",
+                cantidadAlertas = alertasActivas,
                 onCatalogo = { navController.navigate(Rutas.Lista.ruta) },
                 onMovimientos = { navController.navigate(Rutas.Movimientos.ruta) },
-                onUsuarios = null, // deshabilitado "(próximamente)"; pásale una lambda cuando exista
+                onAlertas = if (puedeGestionarInventario) {
+                    { navController.navigate(Rutas.Alertas.ruta) }
+                } else null,
+                onUsuarios = if (usuario?.rol == Roles.ADMINISTRADOR) {
+                    { navController.navigate(Rutas.Usuarios.ruta) }
+                } else null,
                 onCerrarSesion = {
                     sesionViewModel.cerrarSesion()
                     navController.navigate(Rutas.Login.ruta) {
@@ -75,14 +76,28 @@ fun AppNavHost(
                 }
             )
         }
+        composable(Rutas.Alertas.ruta) {
+            PantallaAlertasStock(
+                productos = productos,
+                onSeleccionarProducto = { navController.navigate(Rutas.DetalleProducto.crear(it.codigo)) },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+        composable(Rutas.Usuarios.ruta) {
+            val usuariosViewModel: UsuariosViewModel = viewModel()
+            PantallaUsuarios(
+                viewModel = usuariosViewModel,
+                onVolver = { navController.popBackStack() }
+            )
+        }
         composable(Rutas.Lista.ruta) {
             PantallaCatalogo(
                 productos = productos,
-                // Administrador y Encargado pueden agregar/modificar/eliminar
-                puedeEditar = usuario?.rol == "Administrador" || usuario?.rol == "Encargado",
+                puedeEditar = puedeGestionarInventario,
                 onVolver = { navController.popBackStack() },
                 onAgregar = { navController.navigate(Rutas.Agregar.ruta) },
                 onEditar = { navController.navigate(Rutas.Modificar.crear(it.codigo)) },
+                onSeleccionar = { navController.navigate(Rutas.DetalleProducto.crear(it.codigo)) },
                 onEliminar = {
                     inventarioViewModel.eliminar(it)
                     NotificacionHelper.notificarAccion(
@@ -92,6 +107,22 @@ fun AppNavHost(
                     refrescarAlerta()
                 }
             )
+        }
+        composable(
+            route = Rutas.DetalleProducto.ruta,
+            arguments = listOf(navArgument("codigo") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val codigo = backStackEntry.arguments?.getString("codigo")
+            val producto = productos.firstOrNull { it.codigo == codigo }
+            if (producto != null) {
+                PantallaDetalleProducto(
+                    producto = producto,
+                    movimientos = movimientos,
+                    onVolver = { navController.popBackStack() }
+                )
+            } else {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            }
         }
         composable(Rutas.Agregar.ruta) {
             PantallaAgregarProducto(
@@ -132,6 +163,18 @@ fun AppNavHost(
         composable(Rutas.Movimientos.ruta) {
             PantallaMovimiento(
                 movimientos = movimientos,
+                productos = productos,
+                rolUsuario = usuario?.rol ?: Roles.VENDEDOR,
+                nombreUsuario = usuario?.nombre ?: "",
+                onRegistrarMovimiento = { mov, prodActualizado ->
+                    movimientoViewModel.agregarMovimiento(mov)
+                    inventarioViewModel.actualizar(prodActualizado)
+                    NotificacionHelper.notificarAccion(
+                        context, "Movimiento registrado (${mov.tipo})",
+                        "Producto ${mov.codigoProducto}: cantidad ${mov.cantidad}"
+                    )
+                    refrescarAlerta()
+                },
                 onSeleccionar = { navController.navigate(Rutas.DetalleMovimiento.crear(it.id)) },
                 onVolver = { navController.popBackStack() }
             )
@@ -145,9 +188,9 @@ fun AppNavHost(
             if (movimiento != null) {
                 PantallaDetallesMovimiento(
                     movimiento = movimiento,
-                    onVolver = { navController.popBackStack() })
+                    onVolver = { navController.popBackStack() }
+                )
             } else {
-                // Si no existe, vuelve atrás en vez de mostrar una pantalla rota
                 LaunchedEffect(Unit) { navController.popBackStack() }
             }
         }

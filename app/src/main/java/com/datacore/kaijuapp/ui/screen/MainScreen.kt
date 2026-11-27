@@ -3,8 +3,9 @@ package com.datacore.kaijuapp.ui.screen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,12 +15,14 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.navigation.AppNavHost
 import com.datacore.kaijuapp.navigation.Rutas
 import com.datacore.kaijuapp.ui.theme.KaijuDarkPurple
@@ -43,6 +46,9 @@ fun MainScreen() {
     val inventarioViewModel: InventarioViewModel = viewModel()
     val movimientoViewModel: MovimientoViewModel = viewModel()
 
+    val usuarioActual by sesionViewModel.usuarioActual.collectAsState()
+    val esAdmin = usuarioActual?.rol == Roles.ADMINISTRADOR
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -57,11 +63,14 @@ fun MainScreen() {
     val mostrarBarra = currentRoute != null &&
             rutasSinBarra.none { ruta -> currentRoute.startsWith(ruta) }
 
-    val items = listOf(
-        BottomNavItem(Rutas.Lista.ruta, "Catálogo", Icons.Default.Inventory),
-        BottomNavItem(Rutas.Movimientos.ruta, "Movimientos", Icons.Default.SwapHoriz),
-        BottomNavItem(Rutas.Menu.ruta, "Menú", Icons.Default.Person)
-    )
+    val items = buildList {
+        add(BottomNavItem(Rutas.Lista.ruta, "Catálogo", Icons.Default.Inventory))
+        add(BottomNavItem(Rutas.Movimientos.ruta, "Movimientos", Icons.Default.SwapHoriz))
+        if (esAdmin) {
+            add(BottomNavItem(Rutas.Usuarios.ruta, "Usuarios", Icons.Default.Group))
+        }
+        add(BottomNavItem(Rutas.Menu.ruta, "Menú", Icons.Default.Home))
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -72,12 +81,18 @@ fun MainScreen() {
                         NavigationBarItem(
                             selected = currentRoute == item.route,
                             onClick = {
-                                navController.navigate(item.route) {
-                                    // Ojo: se usa Menú como base y no findStartDestination(),
-                                    // porque el Login ya se sacó del historial al iniciar sesión
-                                    popUpTo(Rutas.Menu.ruta) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
+                                if (item.route == Rutas.Menu.ruta) {
+                                    // Siempre regresa limpio al Menú principal, sin restaurar subpantallas previas
+                                    navController.navigate(Rutas.Menu.ruta) {
+                                        popUpTo(Rutas.Menu.ruta) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                } else {
+                                    navController.navigate(item.route) {
+                                        popUpTo(Rutas.Menu.ruta) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
                                 }
                             },
                             icon = { Icon(item.icon, contentDescription = item.label) },

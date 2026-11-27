@@ -1,8 +1,9 @@
 package com.datacore.kaijuapp
 
 import com.datacore.kaijuapp.model.Producto
+import com.datacore.kaijuapp.model.Roles
+import com.datacore.kaijuapp.model.ValidadorUsuario
 import com.datacore.kaijuapp.repository.InventarioRepository
-import com.datacore.kaijuapp.repository.UsuarioRepository
 import com.datacore.kaijuapp.viewmodel.MovimientoViewModel
 import com.datacore.kaijuapp.viewmodel.ProductoViewModel
 import com.datacore.kaijuapp.viewmodel.SesionViewModel
@@ -11,48 +12,67 @@ import org.junit.Test
 
 /**
  * Pruebas de código (unitarias) del proyecto KaijuApp.
- * Incluye 8 pruebas unitarias evaluando Repositorios y ViewModels.
+ * Evalúa Modelos, Validadores, Repositorios y ViewModels.
  */
 class PruebasCodigoTest {
 
-    // --- Pruebas de UsuarioRepository ---
+    // --- Pruebas de ValidadorUsuario y Mapeo de Roles ---
 
     @Test
-    fun test01_usuarioRepository_autenticarExitoso() {
-        val usuario = UsuarioRepository.autenticar("Admin", "admin1")
-        assertNotNull("El usuario Admin debería ser encontrado", usuario)
-        assertEquals("Admin", usuario?.nombre)
-        assertEquals("Administrador", usuario?.rol)
+    fun test01_validadorUsuario_camposVaciosOClaveCorta_detectaErrores() {
+        val errores = ValidadorUsuario.validar(
+            nombre = "",
+            email = "correo-invalido",
+            clave = "123", // menos de 8 caracteres
+            esNuevo = true
+        )
+
+        assertTrue("Debería detectar errores en el formulario de usuario", errores.hayErrores)
+        assertEquals("Ingresa el nombre de usuario", errores.nombre)
+        assertEquals("El correo no es válido", errores.email)
+        assertEquals("La contraseña debe tener entre 8 y 72 caracteres", errores.clave)
     }
 
     @Test
-    fun test02_usuarioRepository_autenticarFallido() {
-        val usuario = UsuarioRepository.autenticar("UsuarioInexistente", "claveErronea")
-        assertNull("Debería retornar null para credenciales inválidas", usuario)
+    fun test02_validadorUsuario_datosValidos_sinErrores() {
+        val errores = ValidadorUsuario.validar(
+            nombre = "AdminKaiju",
+            email = "admin@kaiju.cl",
+            clave = "password123",
+            esNuevo = true
+        )
+
+        assertFalse("No debería haber errores con datos válidos", errores.hayErrores)
+        assertNull(errores.nombre)
+        assertNull(errores.email)
+        assertNull(errores.clave)
+    }
+
+    @Test
+    fun test03_roles_mapeoCorrectoEntreAppYBackend() {
+        // Backend -> App
+        assertEquals("Administrador", Roles.aApp("ADMIN"))
+        assertEquals("Encargado", Roles.aApp("VETERINARIO"))
+        assertEquals("Vendedor", Roles.aApp("CLIENTE"))
+
+        // App -> Backend
+        assertEquals("ADMIN", Roles.aBackend("Administrador"))
+        assertEquals("VETERINARIO", Roles.aBackend("Encargado"))
+        assertEquals("CLIENTE", Roles.aBackend("Vendedor"))
     }
 
     // --- Pruebas de SesionViewModel ---
 
     @Test
-    fun test03_sesionViewModel_iniciarSesionCamposVacios_guardaErrores() {
+    fun test04_sesionViewModel_iniciarSesionCamposVacios_seteaErrores() {
         val viewModel = SesionViewModel()
-        viewModel.iniciarSesion { }
+        var exito = false
+        viewModel.iniciarSesion { resultado -> exito = resultado }
 
+        assertFalse("El inicio de sesión sin datos debe retornar false", exito)
         assertNull("El usuario actual debe ser null", viewModel.usuarioActual.value)
-        assertNotNull("El error de usuario no debe ser null", viewModel.formulario.value.errores.errorUsuario)
-        assertNotNull("El error de clave no debe ser null", viewModel.formulario.value.errores.errorClave)
         assertEquals("Ingresa tu usuario", viewModel.formulario.value.errores.errorUsuario)
         assertEquals("Ingresa tu contraseña", viewModel.formulario.value.errores.errorClave)
-    }
-
-    @Test
-    fun test04_usuarioRepository_autenticarLocal_validarUsuarioYClaveIncorrecta() {
-        val usuarioValido = UsuarioRepository.autenticar("Admin", "admin1")
-        assertNotNull("Debería encontrar al usuario Admin con clave correcta", usuarioValido)
-        assertEquals("Admin", usuarioValido?.nombre)
-
-        val usuarioClaveIncorrecta = UsuarioRepository.autenticar("Admin", "claveFalsa")
-        assertNull("Debería retornar null para clave incorrecta", usuarioClaveIncorrecta)
     }
 
     // --- Pruebas de ProductoViewModel ---

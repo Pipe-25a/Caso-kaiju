@@ -12,16 +12,13 @@ import kotlinx.coroutines.flow.update
 
 class MovimientoViewModel : ViewModel() {
 
-    // ---- Lista de movimientos (para PantallaMovimiento) ----
-    private val _movimientos = MutableStateFlow(MovimientoRepository.obtenerTodo())
-    val movimientos: StateFlow<List<Movimiento>> = _movimientos.asStateFlow()
+    val movimientos: StateFlow<List<Movimiento>> = MovimientoRepository.movimientos
 
     fun buscarPorId(id: String?): Movimiento? =
         if (id == null) null else MovimientoRepository.buscarPorId(id)
 
     fun agregarMovimiento(movimiento: Movimiento) {
         MovimientoRepository.agregar(movimiento)
-        _movimientos.value = MovimientoRepository.obtenerTodo()
     }
     // ---- Formulario (para crear un movimiento) ----
     private val _estadoFormulario = MutableStateFlow(FormularioMovimientoEstado())
