@@ -45,6 +45,7 @@ fun PantallaLogin(
     onLoginExitoso: () -> Unit
 ) {
     val estado by viewModel.formulario.collectAsState()
+    val cargando by viewModel.cargando.collectAsState()
     var mostrarClave by remember { mutableStateOf(false) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
@@ -118,14 +119,15 @@ fun PantallaLogin(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { if (viewModel.iniciarSesion()) onLoginExitoso() },
+                onClick = { viewModel.iniciarSesion { onLoginExitoso() } },
+                enabled = !cargando,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KaijuYellow,
                     contentColor = MaterialTheme.colorScheme.onTertiary
                 )
             ) {
-                Text("Iniciar sesión", fontWeight = FontWeight.Bold)
+                Text(if (cargando) "Ingresando..." else "Iniciar sesión", fontWeight = FontWeight.Bold)
             }
         }
     }
