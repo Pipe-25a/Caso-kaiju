@@ -15,7 +15,9 @@ object TokenStore {
 object KaijuApiClient {
     // 10.0.2.2 es el "localhost" del PC visto desde el emulador de Android.
     // Con un celular real hay que poner la IP del PC (ej: http://192.168.1.50:8080/api/v1/).
-    const val BASE_URL = "http://ec2-52-91-155-122.compute-1.amazonaws.com:8080/api/v1/"
+
+    //aqui va la dirrecion del backend IP
+    const val BASE_URL = "http://34.229.47.180:8080/api/v1/"
 
     // Respaldo desarrollo local (emulador Android -> localhost del PC)
     // const val BASE_URL = "http://10.0.2.2:8080/api/v1/"
@@ -31,7 +33,7 @@ object KaijuApiClient {
                     .build()
                 cadena.proceed(peticion)
             }
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
             .callTimeout(20, TimeUnit.SECONDS)
             .build()
 
