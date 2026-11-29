@@ -73,6 +73,7 @@ class ProductoViewModel : ViewModel() {
             estado.precio.isBlank() -> "El precio es obligatorio"
             precio == null -> "El precio debe ser un número"
             precio.isNaN() || precio.isInfinite() -> "El precio debe ser un número válido"
+            precio <= 0.0 -> "El precio debe ser mayor a 0"
             else -> null }
         val errorStockMin = when {
             estado.stockMin.isBlank() -> "El stock mínimo es obligatorio"
