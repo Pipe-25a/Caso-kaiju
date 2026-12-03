@@ -1,3 +1,12 @@
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,14 +27,23 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val emulatorUrl = localProperties.getProperty("BASE_URL_EMULATOR") ?: "http://10.0.2.2:8080/api/v1/"
+        val serverUrl = localProperties.getProperty("BASE_URL_SERVER") ?: "http://34.229.47.180:8080/api/v1/"
+        val baseUrl = localProperties.getProperty("BASE_URL") ?: serverUrl
+
+        buildConfigField("String", "BASE_URL_EMULATOR", "\"$emulatorUrl\"")
+        buildConfigField("String", "BASE_URL_SERVER", "\"$serverUrl\"")
+        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
     }
 
     signingConfigs {
         create("release") {
-            storeFile = file("${rootDir}/Kaiju.jks")
-            storePassword = "kaiju123"
-            keyAlias = "kaiju"
-            keyPassword = "kaiju123"
+            val ksFile = localProperties.getProperty("KEYSTORE_FILE") ?: "Kaiju.jks"
+            storeFile = file("${rootDir}/$ksFile")
+            storePassword = localProperties.getProperty("KEYSTORE_PASSWORD") ?: ""
+            keyAlias = localProperties.getProperty("KEY_ALIAS") ?: ""
+            keyPassword = localProperties.getProperty("KEY_PASSWORD") ?: ""
         }
     }
 
@@ -43,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -74,5 +93,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-
 }

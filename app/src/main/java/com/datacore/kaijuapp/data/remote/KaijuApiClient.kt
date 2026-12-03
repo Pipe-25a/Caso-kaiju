@@ -1,5 +1,6 @@
 package com.datacore.kaijuapp.data.remote
 
+import com.datacore.kaijuapp.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -13,14 +14,10 @@ object TokenStore {
 }
 
 object KaijuApiClient {
-    // 10.0.2.2 es el "localhost" del PC visto desde el emulador de Android.
-    // Con un celular real hay que poner la IP del PC (ej: http://192.168.1.50:8080/api/v1/).
-
-    //aqui va la dirrecion del backend IP
-    const val BASE_URL = "http://34.229.47.180:8080/api/v1/"
-
-    // Respaldo desarrollo local (emulador Android -> localhost del PC)
-    // const val BASE_URL = "http://10.0.2.2:8080/api/v1/"
+    // Las URL base se leen dinámicamente desde BuildConfig (configuradas por entorno en local.properties / gradle)
+    val BASE_URL_EMULATOR: String = BuildConfig.BASE_URL_EMULATOR
+    val BASE_URL_SERVER: String = BuildConfig.BASE_URL_SERVER
+    val BASE_URL: String = BuildConfig.BASE_URL
 
     val api: KaijuApi by lazy {
         val clienteHttp = OkHttpClient.Builder()
