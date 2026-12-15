@@ -13,6 +13,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.datacore.kaijuapp.model.Movimiento
 import com.datacore.kaijuapp.model.Producto
+import com.datacore.kaijuapp.model.ReglasInventario
 import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.ui.components.ListaMovimiento
 import com.datacore.kaijuapp.ui.theme.KaijuDarkPurple
@@ -72,7 +73,7 @@ fun PantallaMovimiento(
         }
     ) { innerPadding ->
         ListaMovimiento(
-            movimientos = movimientos.reversed(),
+            movimientos = movimientos,
             modifier = Modifier.padding(innerPadding),
             onSeleccionar = onSeleccionar
         )
@@ -167,31 +168,27 @@ private fun DialogoNuevoMovimiento(
         confirmButton = {
             Button(onClick = {
                 val prod = productos.firstOrNull { it.codigo == codigoProducto.trim() }
-                val cant = cantidadTexto.toIntOrNull()
-
-                when {
-                    prod == null -> errorMensaje = "No existe un producto con el código ingresado"
-                    cant == null || (tipo != "Ajuste" && cant <= 0) || (tipo == "Ajuste" && cant < 0) ->
-                        errorMensaje = "Ingresa una cantidad válida"
-                    tipo == "Ajuste" && motivo.isBlank() ->
-                        errorMensaje = "El motivo es obligatorio para un ajuste"
-                    tipo == "Salida" && cant > prod.stockActual ->
-                        errorMensaje = "Stock insuficiente (disponible: ${prod.stockActual})"
-                    else -> {
-                        val nuevoStock = when (tipo) {
-                            "Entrada" -> prod.stockActual + cant
-                            "Salida" -> prod.stockActual - cant
-                            else -> cant // Ajuste establece el stock corregido
-                        }
+                if (prod == null) {
+                    errorMensaje = "No existe un producto con el código ingresado"
+                } else {
+                    val cant = cantidadTexto.toIntOrNull()
+                    val error = ReglasInventario.validarMovimiento(tipo, cant, prod.stockActual, motivo)
+                    if (error != null) {
+                        errorMensaje = error
+                    } else {
+                        val cantidadFinal = cant!!
+                        val nuevoStock = ReglasInventario.calcularNuevoStock(tipo, prod.stockActual, cantidadFinal)
                         val fechaHoy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+                        val ahora = System.currentTimeMillis()
                         val mov = Movimiento(
-                            id = System.currentTimeMillis().toString(),
+                            id = ahora.toString(),
                             codigoProducto = prod.codigo,
                             tipo = tipo,
-                            cantidad = cant,
+                            cantidad = cantidadFinal,
                             motivo = motivo.trim().ifBlank { "Movimiento $tipo" },
                             fecha = fechaHoy,
-                            usuario = usuarioActual
+                            usuario = usuarioActual,
+                            timestamp = ahora
                         )
                         onConfirmar(mov, prod.copy(stockActual = nuevoStock))
                     }

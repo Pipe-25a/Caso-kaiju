@@ -62,7 +62,7 @@ fun PantallaLogin(
             OutlinedTextField(
                 value = estado.usuario,
                 onValueChange = viewModel::actualizarUsuario,
-                label = { Text("Usuario") },
+                label = { Text("Correo electrónico") },
                 isError = estado.errores.errorUsuario != null,
                 supportingText = { estado.errores.errorUsuario?.let { Text(it) } },
                 singleLine = true,

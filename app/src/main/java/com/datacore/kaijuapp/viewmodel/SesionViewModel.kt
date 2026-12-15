@@ -39,7 +39,7 @@ class SesionViewModel(
         val estado = _formulario.value
         if (estado.cargando) return
 
-        val errorUsuario = if (estado.usuario.isBlank()) "Ingresa tu usuario" else null
+        val errorUsuario = if (estado.usuario.isBlank()) "Ingresa tu correo" else null
         val errorClave = if (estado.clave.isBlank()) "Ingresa tu contraseña" else null
         if (errorUsuario != null || errorClave != null) {
             _formulario.update {

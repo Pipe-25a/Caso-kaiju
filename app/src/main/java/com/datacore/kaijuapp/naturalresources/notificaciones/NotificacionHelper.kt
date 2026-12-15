@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.datacore.kaijuapp.MainActivity
 import com.datacore.kaijuapp.model.Producto
+import com.datacore.kaijuapp.model.ReglasInventario
 
 object NotificacionHelper {
     private const val CANAL_STOCK = "canal_stock"
@@ -72,7 +73,7 @@ object NotificacionHelper {
             NotificationManagerCompat.from(context).cancel(ID_ALERTA_STOCK)
             return
         }
-        val titulo = if (critico.stockActual < critico.stockMin) "Stock bajo" else "Producto con menor stock"
+        val titulo = if (ReglasInventario.esStockBajo(critico.stockActual, critico.stockMin)) "Stock bajo" else "Producto con menor stock"
         mostrar(
             context, CANAL_STOCK, ID_ALERTA_STOCK, titulo,
             "${critico.nombre} (ID ${critico.codigo}): quedan ${critico.stockActual} unidades " +
@@ -86,7 +87,7 @@ object NotificacionHelper {
     // Muestra la alerta de UN producto con su stock real.
     // Usa el ID fijo, así reemplaza a la alerta anterior en vez de acumularse.
     fun mostrarStockBajo(context: Context, producto: Producto) {
-        val titulo = if (producto.stockActual < producto.stockMin) "Stock bajo" else "Producto con menor stock"
+        val titulo = if (ReglasInventario.esStockBajo(producto.stockActual, producto.stockMin)) "Stock bajo" else "Producto con menor stock"
         mostrar(
             context, CANAL_STOCK, ID_ALERTA_STOCK, titulo,
             "${producto.nombre} (ID ${producto.codigo}): quedan ${producto.stockActual} unidades " +

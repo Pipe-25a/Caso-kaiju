@@ -13,6 +13,7 @@ import java.io.IOException
 
 // Error con un mensaje listo para mostrar en pantalla
 class ApiException(mensaje: String) : Exception(mensaje)
+class SesionExpiradaException : Exception("La sesión no es válida, vuelve a iniciar sesión")
 
 // Habla con el backend de usuarios (Retrofit). Ya no hay usuarios escritos a mano en el código.
 class UsuarioRepository(private val api: KaijuApi) {
@@ -94,6 +95,9 @@ class UsuarioRepository(private val api: KaijuApi) {
     private fun <T> exigir(respuesta: Response<T>, mensaje401: String? = null): T {
         val cuerpo = respuesta.body()
         if (!respuesta.isSuccessful || cuerpo == null) {
+            if (respuesta.code() == 401 && mensaje401 == null) {
+                throw SesionExpiradaException()
+            }
             throw ApiException(
                 if (respuesta.code() == 401 && mensaje401 != null) mensaje401
                 else mensajeDeCodigo(respuesta.code())
@@ -114,6 +118,8 @@ class UsuarioRepository(private val api: KaijuApi) {
     private suspend fun <T> llamar(bloque: suspend () -> T): Resultado<T> =
         try {
             Resultado.Exito(bloque())
+        } catch (e: SesionExpiradaException) {
+            throw e
         } catch (e: ApiException) {
             Resultado.Error(e.message ?: "Error desconocido")
         } catch (e: IOException) {

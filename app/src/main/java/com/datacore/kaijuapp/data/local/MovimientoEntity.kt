@@ -12,7 +12,8 @@ data class MovimientoEntity(
     val cantidad: Int,
     val motivo: String,
     val fecha: String,
-    val usuario: String
+    val usuario: String,
+    val timestamp: Long = 0L
 )
 
 fun MovimientoEntity.toModel(): Movimiento = Movimiento(
@@ -22,7 +23,8 @@ fun MovimientoEntity.toModel(): Movimiento = Movimiento(
     cantidad = cantidad,
     motivo = motivo,
     fecha = fecha,
-    usuario = usuario
+    usuario = usuario,
+    timestamp = timestamp
 )
 
 fun Movimiento.toEntity(): MovimientoEntity = MovimientoEntity(
@@ -32,5 +34,6 @@ fun Movimiento.toEntity(): MovimientoEntity = MovimientoEntity(
     cantidad = cantidad,
     motivo = motivo,
     fecha = fecha,
-    usuario = usuario
+    usuario = usuario,
+    timestamp = timestamp
 )

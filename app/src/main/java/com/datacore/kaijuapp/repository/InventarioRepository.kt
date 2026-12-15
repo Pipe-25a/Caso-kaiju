@@ -14,22 +14,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-object InventarioRepository {
+class InventarioRepository(
+    private val dao: ProductoDao,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+) {
     private val _productos = MutableStateFlow(DatosDePrueba.productos)
     val productos: StateFlow<List<Producto>> = _productos.asStateFlow()
 
-    private var dao: ProductoDao? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    fun inicializar(productoDao: ProductoDao) {
-        if (dao != null) return
-        dao = productoDao
+    fun inicializar() {
         scope.launch {
-            val actuales = productoDao.listarTodos().first()
+            val actuales = dao.listarTodos().first()
             if (actuales.isEmpty()) {
-                DatosDePrueba.productos.forEach { productoDao.insertar(it.toEntity()) }
+                DatosDePrueba.productos.forEach { dao.insertar(it.toEntity()) }
             }
-            productoDao.listarTodos().collect { lista ->
+            dao.listarTodos().collect { lista ->
                 _productos.value = lista.map { it.toModel() }
             }
         }
@@ -39,24 +37,28 @@ object InventarioRepository {
         _productos.value.firstOrNull { it.codigo == codigo }
 
     fun agregar(p: Producto): Producto {
-        val codigoFinal = p.codigo.trim().ifBlank {
+        val codigoIngresado = p.codigo.trim()
+        if (codigoIngresado.isNotBlank() && buscarPorCodigo(codigoIngresado) != null) {
+            throw IllegalArgumentException("Código duplicado")
+        }
+        val codigoFinal = codigoIngresado.ifBlank {
             ((_productos.value.mapNotNull { it.codigo.toIntOrNull() }.maxOrNull() ?: 0) + 1).toString()
         }
         val nuevo = p.copy(codigo = codigoFinal)
         _productos.update { it + nuevo }
-        dao?.let { d -> scope.launch { d.insertar(nuevo.toEntity()) } }
+        scope.launch { dao.insertar(nuevo.toEntity()) }
         return nuevo
     }
 
     fun actualizar(p: Producto) {
         _productos.update { lista -> lista.map { if (it.codigo == p.codigo) p else it } }
-        dao?.let { d -> scope.launch { d.actualizar(p.toEntity()) } }
+        scope.launch { dao.actualizar(p.toEntity()) }
     }
 
     fun eliminarPorCodigo(codigo: String): Boolean {
         val existe = buscarPorCodigo(codigo) != null
         _productos.update { lista -> lista.filterNot { it.codigo == codigo } }
-        dao?.let { d -> scope.launch { d.eliminarPorCodigo(codigo) } }
+        scope.launch { dao.eliminarPorCodigo(codigo) }
         return existe
     }
 }

@@ -4,17 +4,19 @@ import androidx.lifecycle.ViewModel
 import com.datacore.kaijuapp.model.FormularioProductoEstado
 import com.datacore.kaijuapp.model.Producto
 import com.datacore.kaijuapp.repository.InventarioRepository
+import com.datacore.kaijuapp.repository.ServiceLocator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class ProductoViewModel : ViewModel() {
+class ProductoViewModel(
+    private val repo: InventarioRepository = ServiceLocator.inventarioRepository
+) : ViewModel() {
 
     private val _estadoFormulario = MutableStateFlow(FormularioProductoEstado())
     val estadoFormulario: StateFlow<FormularioProductoEstado> = _estadoFormulario.asStateFlow()
 
-    // Al escribir el código se limpia su error (si no, el mensaje rojo se queda pegado)
     fun actualizarCodigo(valor: String) = _estadoFormulario.update {
         it.copy(codigo = valor, errores = it.errores.copy(errorCodigo = null))
     }
@@ -29,7 +31,6 @@ class ProductoViewModel : ViewModel() {
     fun actualizarDetalle(valor: String) = _estadoFormulario.update { it.copy(detalle = valor) }
     fun actualizarFotoUri(uri: String?) = _estadoFormulario.update { it.copy(fotoUri = uri) }
 
-    // Rellena el formulario con un producto existente (para la pantalla de modificar)
     fun cargarProducto(p: Producto) {
         _estadoFormulario.value = FormularioProductoEstado(
             codigo = p.codigo,
@@ -46,12 +47,11 @@ class ProductoViewModel : ViewModel() {
         )
     }
 
-    // Valida que el código no esté vacío y que el producto exista
     private fun validarCodigo(): Boolean {
         val codigo = _estadoFormulario.value.codigo.trim()
         val error = when {
             codigo.isBlank() -> "El código es obligatorio"
-            InventarioRepository.buscarPorCodigo(codigo) == null -> "No existe un producto con ese código"
+            repo.buscarPorCodigo(codigo) == null -> "No existe un producto con ese código"
             else -> null
         }
         _estadoFormulario.update { it.copy(errores = it.errores.copy(errorCodigo = error)) }
@@ -74,26 +74,29 @@ class ProductoViewModel : ViewModel() {
             precio == null -> "El precio debe ser un número"
             precio.isNaN() || precio.isInfinite() -> "El precio debe ser un número válido"
             precio <= 0.0 -> "El precio debe ser mayor a 0"
-            else -> null }
+            else -> null
+        }
         val errorStockMin = when {
             estado.stockMin.isBlank() -> "El stock mínimo es obligatorio"
             stockMin == null -> "Debe ser un número entero"
             stockMin < 0 -> "No puede ser negativo"
-            else -> null }
+            else -> null
+        }
         val errorStockMax = when {
             estado.stockMax.isBlank() -> "El stock máximo es obligatorio"
             stockMax == null -> "Debe ser un número entero"
             stockMax < 0 -> "No puede ser negativo"
             stockMin != null && stockMax < stockMin -> "No puede ser menor al stock mínimo"
-            else -> null }
+            else -> null
+        }
         val errorStockActual = when {
             estado.stockActual.isBlank() -> "El stock actual es obligatorio"
             stockActual == null -> "Debe ser un número entero"
             stockActual < 0 -> "No puede ser negativo"
             stockMax != null && stockActual > stockMax -> "No puede superar el stock máximo"
-            else -> null }
+            else -> null
+        }
 
-        // copy() para NO borrar el errorCodigo que pudo setear validarCodigo()
         _estadoFormulario.update {
             it.copy(
                 errores = it.errores.copy(
@@ -104,7 +107,9 @@ class ProductoViewModel : ViewModel() {
                     errorStockActual = errorStockActual,
                     errorStockMax = errorStockMax,
                     errorTipo = errorTipo
-                ))}
+                )
+            )
+        }
         return listOf(
             errorNombre, errorCategoria, errorTipo, errorPrecio,
             errorStockMin, errorStockActual, errorStockMax
@@ -120,35 +125,41 @@ class ProductoViewModel : ViewModel() {
             categoria = estado.categoria.trim(),
             precio = estado.precio.replace(',', '.').toDouble(),
             stockMin = estado.stockMin.toInt(),
-            stockActual = estado.stockActual.toInt(),   // antes tomaba stockMin por error
+            stockActual = estado.stockActual.toInt(),
             stockMax = estado.stockMax.toInt(),
             tipo = estado.tipo.trim(),
             detalle = estado.detalle.trim(),
-            fotoUri = estado.fotoUri)
+            fotoUri = estado.fotoUri
+        )
     }
 
     fun crearProductoSiEsValido(): Producto? {
+        val codigoIngresado = _estadoFormulario.value.codigo.trim()
+        if (codigoIngresado.isNotBlank() && repo.buscarPorCodigo(codigoIngresado) != null) {
+            _estadoFormulario.update {
+                it.copy(errores = it.errores.copy(errorCodigo = "Ya existe un producto con ese código"))
+            }
+            return null
+        }
         if (!validarFormulario()) return null
-        val producto = construirProducto(codigo = "") // el repositorio asigna el código
+        val producto = construirProducto(codigo = codigoIngresado)
         _estadoFormulario.value = FormularioProductoEstado()
         return producto
     }
 
-    // Borra el producto del repositorio y lo devuelve (o null si el código no es válido)
     fun eliminarProductoSiEsValido(): Producto? {
         if (!validarCodigo()) return null
 
         val codigo = _estadoFormulario.value.codigo.trim()
-        val producto = InventarioRepository.buscarPorCodigo(codigo) ?: return null
+        val producto = repo.buscarPorCodigo(codigo) ?: return null
 
-        val eliminado = InventarioRepository.eliminarPorCodigo(codigo)
+        val eliminado = repo.eliminarPorCodigo(codigo)
         if (!eliminado) return null
 
         _estadoFormulario.value = FormularioProductoEstado()
         return producto
     }
 
-    // Devuelve el producto con los datos nuevos y el MISMO código
     fun modificarProductoSiEsValido(): Producto? {
         val codigoOk = validarCodigo()
         val formularioOk = validarFormulario()
@@ -157,8 +168,8 @@ class ProductoViewModel : ViewModel() {
         _estadoFormulario.value = FormularioProductoEstado()
         return producto
     }
+
     fun limpiarFormulario() { _estadoFormulario.value = FormularioProductoEstado() }
 
-    // Para eliminar desde el catálogo, sin tipear el código
-    fun eliminar(producto: Producto): Boolean = InventarioRepository.eliminarPorCodigo(producto.codigo)
+    fun eliminar(producto: Producto): Boolean = repo.eliminarPorCodigo(producto.codigo)
 }

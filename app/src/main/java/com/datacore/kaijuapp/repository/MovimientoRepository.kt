@@ -14,23 +14,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-object MovimientoRepository {
-    private val _movimientos = MutableStateFlow(DatosDePrueba.movimientos)
+class MovimientoRepository(
+    private val dao: MovimientoDao,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+) {
+    private val _movimientos = MutableStateFlow(DatosDePrueba.movimientos.sortedByDescending { it.timestamp })
     val movimientos: StateFlow<List<Movimiento>> = _movimientos.asStateFlow()
 
-    private var dao: MovimientoDao? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    fun inicializar(movimientoDao: MovimientoDao) {
-        if (dao != null) return
-        dao = movimientoDao
+    fun inicializar() {
         scope.launch {
-            val actuales = movimientoDao.listarTodos().first()
+            val actuales = dao.listarTodos().first()
             if (actuales.isEmpty()) {
-                DatosDePrueba.movimientos.forEach { movimientoDao.insertar(it.toEntity()) }
+                DatosDePrueba.movimientos.forEach { dao.insertar(it.toEntity()) }
             }
-            movimientoDao.listarTodos().collect { lista ->
-                _movimientos.value = lista.map { it.toModel() }
+            dao.listarTodos().collect { lista ->
+                _movimientos.value = lista.map { it.toModel() }.sortedByDescending { it.timestamp }
             }
         }
     }
@@ -40,7 +38,14 @@ object MovimientoRepository {
     fun buscarPorId(id: String): Movimiento? = _movimientos.value.find { it.id == id }
 
     fun agregar(movimiento: Movimiento) {
-        _movimientos.update { it + movimiento }
-        dao?.let { d -> scope.launch { d.insertar(movimiento.toEntity()) } }
+        _movimientos.update { (it + movimiento).sortedByDescending { m -> m.timestamp } }
+        scope.launch { dao.insertar(movimiento.toEntity()) }
+    }
+
+    fun registrar(movimiento: Movimiento, nuevoStock: Int) {
+        _movimientos.update { (it + movimiento).sortedByDescending { m -> m.timestamp } }
+        scope.launch {
+            dao.registrarYActualizarStock(movimiento.toEntity(), movimiento.codigoProducto, nuevoStock)
+        }
     }
 }

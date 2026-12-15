@@ -4,9 +4,11 @@ import com.datacore.kaijuapp.model.Producto
 import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.model.ValidadorUsuario
 import com.datacore.kaijuapp.repository.InventarioRepository
+import com.datacore.kaijuapp.repository.MovimientoRepository
 import com.datacore.kaijuapp.viewmodel.MovimientoViewModel
 import com.datacore.kaijuapp.viewmodel.ProductoViewModel
 import com.datacore.kaijuapp.viewmodel.SesionViewModel
+import io.mockk.mockk
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,7 +25,7 @@ class PruebasCodigoTest {
         val errores = ValidadorUsuario.validar(
             nombre = "",
             email = "correo-invalido",
-            clave = "123", // menos de 8 caracteres
+            clave = "1234567", // menos de 8 caracteres
             esNuevo = true
         )
 
@@ -71,7 +73,7 @@ class PruebasCodigoTest {
 
         assertFalse("El inicio de sesión sin datos debe retornar false", exito)
         assertNull("El usuario actual debe ser null", viewModel.usuarioActual.value)
-        assertEquals("Ingresa tu usuario", viewModel.formulario.value.errores.errorUsuario)
+        assertEquals("Ingresa tu correo", viewModel.formulario.value.errores.errorUsuario)
         assertEquals("Ingresa tu contraseña", viewModel.formulario.value.errores.errorClave)
     }
 
@@ -79,7 +81,8 @@ class PruebasCodigoTest {
 
     @Test
     fun test05_productoViewModel_validarFormularioConDatosInvalidos() {
-        val viewModel = ProductoViewModel()
+        val inventarioRepo = InventarioRepository(mockk(relaxed = true))
+        val viewModel = ProductoViewModel(inventarioRepo)
         viewModel.actualizarNombre("")
         viewModel.actualizarPrecio("abc") // precio no numérico
         viewModel.actualizarStockMin("10")
@@ -96,8 +99,9 @@ class PruebasCodigoTest {
 
     @Test
     fun test06_productoViewModel_crearProductoValidoExitoso() {
-        val viewModel = ProductoViewModel()
-        viewModel.actualizarNombre("Polera Kaiju")
+        val inventarioRepo = InventarioRepository(mockk(relaxed = true))
+        val viewModel = ProductoViewModel(inventarioRepo)
+        viewModel.actualizarNombre("Polera Godzilla")
         viewModel.actualizarCategoria("Ropa")
         viewModel.actualizarTipo("Polera")
         viewModel.actualizarPrecio("19.99")
@@ -108,7 +112,7 @@ class PruebasCodigoTest {
         val producto = viewModel.crearProductoSiEsValido()
 
         assertNotNull("El producto creado no debe ser null", producto)
-        assertEquals("Polera Kaiju", producto?.nombre)
+        assertEquals("Polera Godzilla", producto?.nombre)
         assertEquals(19.99, producto?.precio ?: 0.0, 0.001)
     }
 
@@ -116,7 +120,8 @@ class PruebasCodigoTest {
 
     @Test
     fun test07_movimientoViewModel_crearMovimientoValido() {
-        val viewModel = MovimientoViewModel()
+        val repo = MovimientoRepository(mockk(relaxed = true))
+        val viewModel = MovimientoViewModel(repo)
         viewModel.actualizarCodigoProducto("1")
         viewModel.actualizarTipo("Entrada")
         viewModel.actualizarCantidad("5")
@@ -136,6 +141,7 @@ class PruebasCodigoTest {
 
     @Test
     fun test08_inventarioRepository_agregarYBuscarProducto() {
+        val repo = InventarioRepository(mockk(relaxed = true))
         val nuevoProd = Producto(
             codigo = "",
             nombre = "Prueba Unit Test",
@@ -149,10 +155,10 @@ class PruebasCodigoTest {
             detalle = ""
         )
 
-        val guardado = InventarioRepository.agregar(nuevoProd)
+        val guardado = repo.agregar(nuevoProd)
 
         assertNotNull("El código asignado no debe estar vacío", guardado.codigo)
-        val encontrado = InventarioRepository.buscarPorCodigo(guardado.codigo)
+        val encontrado = repo.buscarPorCodigo(guardado.codigo)
         assertNotNull("El producto guardado debe ser encontrado", encontrado)
         assertEquals("Prueba Unit Test", encontrado?.nombre)
     }

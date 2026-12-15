@@ -16,7 +16,7 @@ interface ProductoDao {
     @Query("SELECT * FROM productos WHERE codigo = :codigo")
     suspend fun buscarPorCodigo(codigo: String): ProductoEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertar(producto: ProductoEntity)
 
     @Update

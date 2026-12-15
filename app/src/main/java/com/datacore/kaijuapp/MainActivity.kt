@@ -10,10 +10,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
-import com.datacore.kaijuapp.data.local.KaijuDatabase
 import com.datacore.kaijuapp.naturalresources.notificaciones.NotificacionHelper
-import com.datacore.kaijuapp.repository.InventarioRepository
-import com.datacore.kaijuapp.repository.MovimientoRepository
+import com.datacore.kaijuapp.repository.ServiceLocator
 import com.datacore.kaijuapp.ui.screen.MainScreen
 import com.datacore.kaijuapp.ui.theme.KaijuAppTheme
 
@@ -21,9 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val db = KaijuDatabase.getInstance(this)
-        InventarioRepository.inicializar(db.productoDao())
-        MovimientoRepository.inicializar(db.movimientoDao())
+        ServiceLocator.inicializar(this)
 
         NotificacionHelper.crearCanal(this)
 

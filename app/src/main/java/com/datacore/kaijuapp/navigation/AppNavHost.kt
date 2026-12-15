@@ -12,6 +12,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.datacore.kaijuapp.model.ReglasInventario
 import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.naturalresources.notificaciones.NotificacionHelper
 import com.datacore.kaijuapp.ui.screen.*
@@ -38,7 +39,7 @@ fun AppNavHost(
     }
 
     val puedeGestionarInventario = usuario?.rol == Roles.ADMINISTRADOR || usuario?.rol == Roles.ENCARGADO
-    val alertasActivas = productos.count { it.stockActual <= it.stockMin }
+    val alertasActivas = productos.count { ReglasInventario.esStockBajo(it.stockActual, it.stockMin) }
 
     NavHost(
         navController = navController,
@@ -85,6 +86,17 @@ fun AppNavHost(
         }
         composable(Rutas.Usuarios.ruta) {
             val usuariosViewModel: UsuariosViewModel = viewModel()
+            val sesionExpirada by usuariosViewModel.sesionExpirada.collectAsState()
+
+            LaunchedEffect(sesionExpirada) {
+                if (sesionExpirada) {
+                    sesionViewModel.cerrarSesion()
+                    navController.navigate(Rutas.Login.ruta) {
+                        popUpTo(Rutas.Menu.ruta) { inclusive = true }
+                    }
+                }
+            }
+
             PantallaUsuarios(
                 viewModel = usuariosViewModel,
                 onVolver = { navController.popBackStack() }
@@ -167,8 +179,7 @@ fun AppNavHost(
                 rolUsuario = usuario?.rol ?: Roles.VENDEDOR,
                 nombreUsuario = usuario?.nombre ?: "",
                 onRegistrarMovimiento = { mov, prodActualizado ->
-                    movimientoViewModel.agregarMovimiento(mov)
-                    inventarioViewModel.actualizar(prodActualizado)
+                    movimientoViewModel.registrarMovimiento(mov, prodActualizado)
                     NotificacionHelper.notificarAccion(
                         context, "Movimiento registrado (${mov.tipo})",
                         "Producto ${mov.codigoProducto}: cantidad ${mov.cantidad}"
