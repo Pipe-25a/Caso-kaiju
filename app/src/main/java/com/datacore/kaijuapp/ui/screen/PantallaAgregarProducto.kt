@@ -61,6 +61,7 @@ fun PantallaAgregarProducto(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SeccionFoto(estado.fotoUri, viewModel::actualizarFotoUri)
+            CampoTexto(estado.codigo, viewModel::actualizarCodigo, "Código (opcional, se genera solo si lo dejas vacío)", estado.errores.errorCodigo)
             CampoTexto(estado.nombre, viewModel::actualizarNombre, "Nombre", estado.errores.errorNombre)
             CampoTexto(estado.descripcion, viewModel::actualizarDescripcion, "Descripción", null)
             CampoTexto(estado.categoria, viewModel::actualizarCategoria, "Categoría", estado.errores.errorCategoria)

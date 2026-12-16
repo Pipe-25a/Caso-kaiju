@@ -1,32 +1,46 @@
 package com.datacore.kaijuapp.ui.screen
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.datacore.kaijuapp.model.Movimiento
+import com.datacore.kaijuapp.model.Producto
+import com.datacore.kaijuapp.model.ReglasInventario
+import com.datacore.kaijuapp.model.Roles
 import com.datacore.kaijuapp.ui.components.ListaMovimiento
 import com.datacore.kaijuapp.ui.theme.KaijuDarkPurple
 import com.datacore.kaijuapp.ui.theme.KaijuYellow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-// Pantalla donde se ven todos los movimientos.
-// Al tocar uno se abre la pantalla de detalles.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMovimiento(
     movimientos: List<Movimiento>,
+    productos: List<Producto> = emptyList(),
+    rolUsuario: String = Roles.ADMINISTRADOR,
+    nombreUsuario: String = "",
+    onRegistrarMovimiento: (Movimiento, Producto) -> Unit = { _, _ -> },
     onSeleccionar: (Movimiento) -> Unit,
     onVolver: () -> Unit
 ) {
+    var mostrarDialogo by remember { mutableStateOf(false) }
+
+    val tiposPermitidos = if (rolUsuario == Roles.VENDEDOR) {
+        listOf("Salida")
+    } else {
+        listOf("Entrada", "Salida", "Ajuste")
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -45,6 +59,17 @@ fun PantallaMovimiento(
                     titleContentColor = KaijuYellow
                 )
             )
+        },
+        floatingActionButton = {
+            if (productos.isNotEmpty()) {
+                FloatingActionButton(
+                    onClick = { mostrarDialogo = true },
+                    containerColor = KaijuYellow,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Registrar movimiento")
+                }
+            }
         }
     ) { innerPadding ->
         ListaMovimiento(
@@ -53,4 +78,127 @@ fun PantallaMovimiento(
             onSeleccionar = onSeleccionar
         )
     }
+
+    if (mostrarDialogo) {
+        DialogoNuevoMovimiento(
+            productos = productos,
+            tiposPermitidos = tiposPermitidos,
+            usuarioActual = nombreUsuario.ifBlank { rolUsuario },
+            onDismiss = { mostrarDialogo = false },
+            onConfirmar = { mov, prodActualizado ->
+                onRegistrarMovimiento(mov, prodActualizado)
+                mostrarDialogo = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun DialogoNuevoMovimiento(
+    productos: List<Producto>,
+    tiposPermitidos: List<String>,
+    usuarioActual: String,
+    onDismiss: () -> Unit,
+    onConfirmar: (Movimiento, Producto) -> Unit
+) {
+    var codigoProducto by remember { mutableStateOf(productos.firstOrNull()?.codigo ?: "") }
+    var tipo by remember { mutableStateOf(tiposPermitidos.first()) }
+    var cantidadTexto by remember { mutableStateOf("") }
+    var motivo by remember { mutableStateOf("") }
+    var errorMensaje by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Registrar movimiento", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tipo de movimiento:", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tiposPermitidos.forEach { opcion ->
+                        FilterChip(
+                            selected = tipo == opcion,
+                            onClick = {
+                                tipo = opcion
+                                errorMensaje = null
+                            },
+                            label = { Text(opcion) }
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = codigoProducto,
+                    onValueChange = { codigoProducto = it; errorMensaje = null },
+                    label = { Text("Código del producto") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                val prodSeleccionado = productos.firstOrNull { it.codigo == codigoProducto.trim() }
+                if (prodSeleccionado != null) {
+                    Text(
+                        "${prodSeleccionado.nombre} · Stock disponible: ${prodSeleccionado.stockActual}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KaijuYellow
+                    )
+                }
+
+                OutlinedTextField(
+                    value = cantidadTexto,
+                    onValueChange = { cantidadTexto = it; errorMensaje = null },
+                    label = { Text(if (tipo == "Ajuste") "Nuevo stock / cantidad" else "Cantidad") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = motivo,
+                    onValueChange = { motivo = it; errorMensaje = null },
+                    label = { Text(if (tipo == "Ajuste") "Motivo (obligatorio)" else "Motivo / detalle") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                errorMensaje?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val prod = productos.firstOrNull { it.codigo == codigoProducto.trim() }
+                if (prod == null) {
+                    errorMensaje = "No existe un producto con el código ingresado"
+                } else {
+                    val cant = cantidadTexto.toIntOrNull()
+                    val error = ReglasInventario.validarMovimiento(tipo, cant, prod.stockActual, motivo)
+                    if (error != null) {
+                        errorMensaje = error
+                    } else {
+                        val cantidadFinal = cant!!
+                        val nuevoStock = ReglasInventario.calcularNuevoStock(tipo, prod.stockActual, cantidadFinal)
+                        val fechaHoy = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+                        val ahora = System.currentTimeMillis()
+                        val mov = Movimiento(
+                            id = ahora.toString(),
+                            codigoProducto = prod.codigo,
+                            tipo = tipo,
+                            cantidad = cantidadFinal,
+                            motivo = motivo.trim().ifBlank { "Movimiento $tipo" },
+                            fecha = fechaHoy,
+                            usuario = usuarioActual,
+                            timestamp = ahora
+                        )
+                        onConfirmar(mov, prod.copy(stockActual = nuevoStock))
+                    }
+                }
+            }) {
+                Text("Guardar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }

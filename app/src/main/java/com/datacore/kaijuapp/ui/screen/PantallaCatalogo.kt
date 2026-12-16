@@ -1,6 +1,7 @@
 package com.datacore.kaijuapp.ui.screen
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,11 +26,6 @@ import com.datacore.kaijuapp.ui.theme.*
 import java.text.NumberFormat
 import java.util.Locale
 
-/**
- * Catálogo completo: búsqueda, filtro por tipo, agregar (FAB), modificar y eliminar.
- * Supuestos sobre Producto: nombre, codigo (String), tipo, precio (Double), stockActual.
- * Si tu campo se llama distinto, cámbialo en los 4 lugares donde aparece.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaCatalogo(
@@ -39,17 +35,17 @@ fun PantallaCatalogo(
     onAgregar: () -> Unit,
     onEditar: (Producto) -> Unit,
     onEliminar: (Producto) -> Unit,
+    onSeleccionar: (Producto) -> Unit = {}
 ) {
     var busqueda by rememberSaveable { mutableStateOf("") }
-    var tipoSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
+    var categoriaSeleccionada by rememberSaveable { mutableStateOf<String?>(null) }
     var productoAEliminar by remember { mutableStateOf<Producto?>(null) }
 
-    val tipos = productos.map { it.tipo.toString() }.distinct().sorted()
-    // Si se elimina el último producto de un tipo, el filtro vuelve a "Todos"
-    val tipoActivo = tipoSeleccionado?.takeIf { it in tipos }
+    val categorias = productos.map { it.categoria }.filter { it.isNotBlank() }.distinct().sorted()
+    val categoriaActiva = categoriaSeleccionada?.takeIf { it in categorias }
 
     val filtrados = productos.filter { p ->
-        (tipoActivo == null || p.tipo.toString() == tipoActivo) &&
+        (categoriaActiva == null || p.categoria == categoriaActiva) &&
                 (busqueda.isBlank() ||
                         p.nombre.contains(busqueda, ignoreCase = true) ||
                         p.codigo.contains(busqueda, ignoreCase = true))
@@ -102,23 +98,23 @@ fun PantallaCatalogo(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
-            if (tipos.isNotEmpty()) {
+            if (categorias.isNotEmpty()) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
                         FilterChip(
-                            selected = tipoActivo == null,
-                            onClick = { tipoSeleccionado = null },
+                            selected = categoriaActiva == null,
+                            onClick = { categoriaSeleccionada = null },
                             label = { Text("Todos") }
                         )
                     }
-                    items(tipos) { tipo ->
+                    items(categorias) { categoria ->
                         FilterChip(
-                            selected = tipoActivo == tipo,
-                            onClick = { tipoSeleccionado = tipo },
-                            label = { Text(tipo) }
+                            selected = categoriaActiva == categoria,
+                            onClick = { categoriaSeleccionada = categoria },
+                            label = { Text(categoria) }
                         )
                     }
                 }
@@ -128,7 +124,6 @@ fun PantallaCatalogo(
                 productos.isEmpty() -> MensajeVacio("Aún no hay productos en el catálogo.")
                 filtrados.isEmpty() -> MensajeVacio("Sin resultados para tu búsqueda.")
                 else -> LazyColumn(
-                    // espacio abajo para que el FAB no tape la última tarjeta
                     contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -136,6 +131,7 @@ fun PantallaCatalogo(
                         TarjetaCatalogo(
                             producto = producto,
                             puedeEditar = puedeEditar,
+                            onSeleccionar = { onSeleccionar(producto) },
                             onEditar = { onEditar(producto) },
                             onEliminar = { productoAEliminar = producto }
                         )
@@ -167,18 +163,22 @@ fun PantallaCatalogo(
 private fun TarjetaCatalogo(
     producto: Producto,
     puedeEditar: Boolean,
+    onSeleccionar: () -> Unit,
     onEditar: () -> Unit,
     onEliminar: () -> Unit,
 ) {
-    val precio = NumberFormat.getCurrencyInstance(Locale("es", "CL")).format(producto.precio)
+    val precio = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("CL").build()).format(producto.precio)
+    val stockBajo = producto.stockActual <= producto.stockMin
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSeleccionar() },
         colors = CardDefaults.cardColors(
             containerColor = KaijuDarkPurple,
             contentColor = KaijuOnDark
         ),
-        border = BorderStroke(1.dp, KaijuPurple)
+        border = BorderStroke(1.dp, if (stockBajo) MaterialTheme.colorScheme.error else KaijuPurple)
     ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -203,14 +203,14 @@ private fun TarjetaCatalogo(
                     )
                 }
                 Text(
-                    "Código: ${producto.codigo} · ${producto.tipo}",
+                    "Código: ${producto.codigo} · ${producto.categoria}",
                     style = MaterialTheme.typography.bodySmall,
                     color = KaijuGrayText
                 )
                 Text(
-                    "$precio · Stock: ${producto.stockActual}",
+                    "$precio · Stock: ${producto.stockActual}" + if (stockBajo) " · STOCK BAJO" else "",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = KaijuYellow,
+                    color = if (stockBajo) MaterialTheme.colorScheme.error else KaijuYellow,
                     fontWeight = FontWeight.SemiBold
                 )
             }

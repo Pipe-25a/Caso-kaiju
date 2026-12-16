@@ -62,7 +62,7 @@ fun PantallaLogin(
             OutlinedTextField(
                 value = estado.usuario,
                 onValueChange = viewModel::actualizarUsuario,
-                label = { Text("Usuario") },
+                label = { Text("Correo electrónico") },
                 isError = estado.errores.errorUsuario != null,
                 supportingText = { estado.errores.errorUsuario?.let { Text(it) } },
                 singleLine = true,
@@ -118,14 +118,15 @@ fun PantallaLogin(
             Spacer(Modifier.height(24.dp))
 
             Button(
-                onClick = { if (viewModel.iniciarSesion()) onLoginExitoso() },
+                onClick = { viewModel.iniciarSesion { entro -> if (entro) onLoginExitoso() } },
+                enabled = !estado.cargando,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KaijuYellow,
                     contentColor = MaterialTheme.colorScheme.onTertiary
                 )
             ) {
-                Text("Iniciar sesión", fontWeight = FontWeight.Bold)
+                Text(if (estado.cargando) "Ingresando..." else "Iniciar sesión", fontWeight = FontWeight.Bold)
             }
         }
     }
