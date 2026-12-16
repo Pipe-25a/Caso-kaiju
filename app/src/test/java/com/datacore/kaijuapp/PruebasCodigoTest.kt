@@ -54,13 +54,13 @@ class PruebasCodigoTest {
     fun test03_roles_mapeoCorrectoEntreAppYBackend() {
         // Backend -> App
         assertEquals("Administrador", Roles.aApp("ADMIN"))
-        assertEquals("Encargado", Roles.aApp("VETERINARIO"))
-        assertEquals("Vendedor", Roles.aApp("CLIENTE"))
+        assertEquals("Encargado", Roles.aApp("ENCARGADO"))
+        assertEquals("Vendedor", Roles.aApp("VENDEDOR"))
 
         // App -> Backend
         assertEquals("ADMIN", Roles.aBackend("Administrador"))
-        assertEquals("VETERINARIO", Roles.aBackend("Encargado"))
-        assertEquals("CLIENTE", Roles.aBackend("Vendedor"))
+        assertEquals("ENCARGADO", Roles.aBackend("Encargado"))
+        assertEquals("VENDEDOR", Roles.aBackend("Vendedor"))
     }
 
     // --- Pruebas de SesionViewModel ---

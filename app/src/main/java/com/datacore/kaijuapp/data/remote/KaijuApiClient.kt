@@ -30,7 +30,8 @@ object KaijuApiClient {
                     .build()
                 cadena.proceed(peticion)
             }
-            .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+            .addInterceptor(HttpLoggingInterceptor().apply { level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+            else HttpLoggingInterceptor.Level.NONE })
             .callTimeout(20, TimeUnit.SECONDS)
             .build()
 

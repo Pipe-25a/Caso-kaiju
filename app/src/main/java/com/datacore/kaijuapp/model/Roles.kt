@@ -1,6 +1,7 @@
 package com.datacore.kaijuapp.model
 
-// Perfiles de la app Kaiju mapeados a los roles reales de PostgreSQL en AWS (ADMIN, VETERINARIO, CLIENTE)
+// Perfiles de Kaiju y su rol equivalente en el backend (ADMIN, ENCARGADO, VENDEDOR).
+// Cualquier otro rol (por ejemplo CLIENTE) no tiene acceso a la app.
 object Roles {
     const val ADMINISTRADOR = "Administrador"
     const val ENCARGADO = "Encargado"
@@ -10,15 +11,15 @@ object Roles {
 
     fun aApp(rolBackend: String?): String = when (rolBackend?.trim()?.uppercase()?.removePrefix("ROLE_")) {
         "ADMIN" -> ADMINISTRADOR
-        "ENCARGADO", "VETERINARIO" -> ENCARGADO
-        "VENDEDOR", "CLIENTE" -> VENDEDOR
+        "ENCARGADO" -> ENCARGADO
+        "VENDEDOR" -> VENDEDOR
         else -> rolBackend ?: "Sin rol"
     }
 
     fun aBackend(rolApp: String): String = when (rolApp) {
         ADMINISTRADOR -> "ADMIN"
-        ENCARGADO -> "VETERINARIO"
-        VENDEDOR -> "CLIENTE"
+        ENCARGADO -> "ENCARGADO"
+        VENDEDOR -> "VENDEDOR"
         else -> rolApp.uppercase()
     }
 }

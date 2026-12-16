@@ -20,14 +20,15 @@ val storePasswordFirma = credencial("KEYSTORE_PASSWORD")
 val aliasFirma = credencial("KEY_ALIAS")
 val keyPasswordFirma = credencial("KEY_PASSWORD")
 val firmaDisponible = archivoKeystore.exists() &&
-    !storePasswordFirma.isNullOrBlank() &&
-    !aliasFirma.isNullOrBlank() &&
-    !keyPasswordFirma.isNullOrBlank()
+        !storePasswordFirma.isNullOrBlank() &&
+        !aliasFirma.isNullOrBlank() &&
+        !keyPasswordFirma.isNullOrBlank()
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    jacoco
 }
 
 ksp {
@@ -70,13 +71,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             if (firmaDisponible) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 logger.warn(
                     "AVISO: faltan credenciales o el keystore; el APK release saldrá SIN firmar. " +
-                        "Revisa local.properties.example."
+                            "Revisa local.properties.example."
                 )
             }
             optimization {
@@ -122,4 +126,61 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// ---------- Cobertura del código lógico (JaCoCo) ----------
+// Uso: ./gradlew :app:jacocoLogica
+// Informe: app/build/reports/jacoco/jacocoLogica/html/index.html
+// Se mide la lógica (model, viewmodel, repository y data). La interfaz Compose no entra,
+// ni el código de arranque que necesita un dispositivo, ni los datos de ejemplo.
+val clasesLogica = files(
+    listOf(
+        "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
+        "tmp/kotlin-classes/debug"
+    ).map { ruta ->
+        fileTree(layout.buildDirectory.dir(ruta)) {
+            include(
+                "com/datacore/kaijuapp/model/**",
+                "com/datacore/kaijuapp/viewmodel/**",
+                "com/datacore/kaijuapp/repository/**",
+                "com/datacore/kaijuapp/data/**"
+            )
+            exclude(
+                "**/*_Impl*",
+                "**/DatosDePrueba*",
+                "**/ServiceLocator*",
+                "**/KaijuDatabase*",
+                "**/KaijuApiClient*",
+                "**/PokeApiClient*"
+            )
+        }
+    }
+)
+val datosCobertura = fileTree(layout.buildDirectory) { include("**/testDebugUnitTest.exec") }
+
+tasks.register<JacocoReport>("jacocoLogica") {
+    dependsOn("testDebugUnitTest")
+    classDirectories.setFrom(clasesLogica)
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(datosCobertura)
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+    }
+}
+
+// Falla si la cobertura de líneas baja del 80%: ./gradlew :app:jacocoVerificar
+tasks.register<JacocoCoverageVerification>("jacocoVerificar") {
+    dependsOn("jacocoLogica")
+    classDirectories.setFrom(clasesLogica)
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(datosCobertura)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
 }
