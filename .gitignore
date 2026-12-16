@@ -21,3 +21,11 @@ replay_pid*.log
 app/src.zip
 .kotlin/
 app-release.apk
+*.apk
+*.aab
+*.jks
+*.keystore
+*.log
+hs_err_pid*.log
+replay_pid*.log
+local.properties
