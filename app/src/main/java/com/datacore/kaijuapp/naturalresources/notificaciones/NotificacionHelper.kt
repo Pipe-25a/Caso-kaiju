@@ -25,7 +25,7 @@ object NotificacionHelper {
     // Las notificaciones de acciones usan ids distintos para que no se pisen
     private var contadorAcciones = 100
     // Desde Android 8 toda notificación necesita un "canal"
-    fun crearCanal(context: Context) {
+   fun crearCanal(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(NotificationManager::class.java)
 
@@ -54,7 +54,7 @@ object NotificacionHelper {
             context, 0, intent, PendingIntent.FLAG_IMMUTABLE
         )
         val notificacion = NotificationCompat.Builder(context, canal)
-            .setSmallIcon(R.drawable.ic_dialog_info) // cámbialo luego por un ícono tuyo
+            .setSmallIcon(R.drawable.ic_dialog_info)
             .setContentTitle(titulo)
             .setContentText(texto)
             .setStyle(NotificationCompat.BigTextStyle().bigText(texto))

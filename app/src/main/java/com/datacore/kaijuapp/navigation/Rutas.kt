@@ -5,7 +5,6 @@ sealed class Rutas(val ruta: String) {
         object Menu        : Rutas("menu")
         object Lista       : Rutas("lista")
         object Agregar     : Rutas("agregar")
-        object Eliminar    : Rutas("eliminar")
         object Movimientos : Rutas("movimientos")
         object Usuarios    : Rutas("usuarios")
         object Alertas     : Rutas("alertas")
