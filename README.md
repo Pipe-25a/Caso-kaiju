@@ -1,79 +1,98 @@
-# Kaiju App - Sistema de Gestión y Trazabilidad de Inventario
+# Kaiju App - Gestión y Trazabilidad de Inventario
 
-Aplicación móvil desarrollada en **Kotlin** y **Jetpack Compose** para la gestión integral de inventario, trazabilidad de movimientos y administración de usuarios conectada a un backend Spring Boot en AWS EC2.
+Aplicación móvil Android (Kotlin + Jetpack Compose + Material 3) para gestionar el catálogo de productos, registrar movimientos de inventario con trazabilidad y administrar usuarios mediante un backend propio (Spring Boot + PostgreSQL en AWS EC2).
 
----
+**Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles · Sección 002D · EFT
+**Equipo:** `<NOMBRE_EQUIPO>` (Equipo `<NN>`)
 
-## 👥 Integrantes
-- **Felipe Droguett**
-- **Benjamin Venegas**
-- **Felipe Perez**
+## Integrantes
 
----
+- Felipe Droguett
+- Benjamin Venegas
+- Felipe Perez
 
-## 🚀 Funcionalidades de la Aplicación
+## Enlaces del proyecto
 
-- **Autenticación y Sesión:**
-  - Login seguro contra backend Spring Boot usando **JWT (JSON Web Tokens)**.
-  - Cierre de sesión y persistencia de token Bearer en memoria (`TokenStore`).
-- **Gestión de Inventario (Catálogo):**
-  - Listado de productos con fotos, buscador en tiempo real y filtro por categorías.
-  - Creación, modificación y eliminación de productos (para Administradores y Encargados).
-  - Formato de precios en **Pesos Chilenos (CLP)** y cálculo de stock min/max.
-  - Ficha detallada de producto con historial cronológico de sus movimientos.
-- **Trazabilidad de Movimientos:**
-  - Registro de Entradas, Salidas y Ajustes de inventario con actualización automática del stock.
-  - Historial global de movimientos con detalles de fecha, motivo y usuario responsable.
-- **Alertas de Stock Bajo:**
-  - Pantalla dedicada y alertas automáticas mediante Notificaciones del Sistema cuando `stockActual <= stockMin`.
-- **Administración de Usuarios (CRUD Backend - Solo Admin):**
-  - Listado, creación, edición y eliminación de usuarios directamente en la base de datos remota en AWS.
-  - Mapeo dinámico de roles (`Administrador`, `Encargado`, `Vendedor`).
-- **Navegación Adaptativa por Rol:**
-  - Menú principal e interfaz personalizada con permisos dinámicos según el perfil del usuario autenticado.
-- **API Externa (Easter Egg Pokémon):**
-  - Al presionar 7 veces consecutivas el logo de Kaiju en la pantalla de menú, se invoca a la PokeAPI pública para mostrar un Pokémon aleatorio estilo Kaiju.
+> Reemplazar cada marcador por el enlace real antes de entregar y comprobar que abre en una ventana de incógnito.
 
----
+| Recurso | Enlace |
+| --- | --- |
+| Repositorio de la app móvil | `<PEGAR_URL_REPO_APP>` |
+| Repositorio del backend | `<PEGAR_URL_REPO_BACKEND>` |
+| Video EFT | `<PEGAR_URL_VIDEO>` |
+| Documentación técnica (PDF) | `<PEGAR_URL_DOCUMENTACION>` |
+| Informe de testing (PDF) | `<PEGAR_URL_INFORME_TESTING>` |
+| Carpeta Drive | `<PEGAR_URL_DRIVE>` |
+| Tablero Trello | `<PEGAR_URL_TRELLO>` |
 
-## 🌐 Endpoints Utilizados y Repositorios
+## Funcionalidades
 
-### 🔗 Repositorio del Backend
-- **Repositorio Backend (Spring Boot / PostgreSQL):** [https://github.com/](https://github.com/) *(Añadir enlace del repo backend)*
+- **Autenticación y sesión:** login con correo electrónico y contraseña contra el backend, usando JWT. El token se guarda en memoria. Si el backend responde 401, se cierra la sesión y se vuelve al login.
+- **Catálogo de productos:** listado con fotos, buscador y filtro por categoría. Precios en pesos chilenos (CLP). El código del producto no puede repetirse.
+- **Movimientos de inventario:** entradas, salidas y ajustes con actualización automática del stock e historial de movimientos (fecha, motivo y usuario responsable). Los movimientos no se pueden editar ni borrar.
+- **Alertas de stock bajo:** pantalla de alertas y notificaciones del sistema cuando `stockActual <= stockMin`.
+- **Administración de usuarios (solo Administrador):** crear, listar, editar y eliminar usuarios en el backend.
+- **Navegación por rol:** el menú y las acciones disponibles cambian según el perfil.
+- **API externa:** botón **"Radar Kaiju (API Externa)"** en el menú principal, que consulta la PokeAPI y muestra estados de carga, éxito y error.
+- **Recursos nativos:** notificaciones (con manejo de rechazo del permiso) y selector de fotos de la galería para las imágenes de producto.
 
-### 📡 Endpoints del Backend Propio (Base: `http://ec2-52-91-155-122.compute-1.amazonaws.com:8080/api/v1/`)
-- `POST /auth/login`: Autenticación de usuario y emisión de JWT.
-- `GET /users`: Listar usuarios registrados en la base de datos.
-- `POST /users`: Registrar un nuevo usuario con rol asignado.
-- `PUT /users/{id}`: Actualizar información o rol de un usuario existente.
-- `DELETE /users/{id}`: Eliminar un usuario.
-- `GET /roles`: Consultar catálogo de roles en la base de datos.
+## Permisos por rol
 
-### 🍃 Endpoints de la API Externa (PokeAPI)
-- `GET https://pokeapi.co/api/v2/pokemon/{id}`: Obtener detalles del Pokémon invocado en el Easter Egg.
+| Acción | Administrador | Encargado | Vendedor |
+| --- | :---: | :---: | :---: |
+| Consultar catálogo y detalle de producto | ✔ | ✔ | ✔ |
+| Crear, editar y eliminar productos | ✔ | ✘ | ✘ |
+| Registrar entradas y ajustes | ✔ | ✔ | ✘ |
+| Registrar salidas | ✔ | ✔ | ✔ |
+| Ver alertas de stock | ✔ | ✔ | ✘ |
+| Administrar usuarios | ✔ | ✘ | ✘ |
 
----
+Los roles `ADMIN`, `ENCARGADO` y `VENDEDOR` existen en el backend y se muestran en la app como Administrador, Encargado y Vendedor.
 
-## 🛠️ Pasos para Ejecutar el Proyecto
+## Arquitectura
 
-1. **Clonar el Repositorio:**
-   ```bash
-   git clone <URL_DEL_REPOSITORIO_MÓVIL>
-   ```
-2. **Abrir en Android Studio:**
-   - Abrir el proyecto en Android Studio Ladybug / 2024.2.1+.
-   - Realizar un **Gradle Sync** para descargar dependencias.
-3. **Ejecutar la App:**
-   - Seleccionar un emulador Android (API 24+) o un dispositivo físico.
-   - Presionar `Run` (`Shift + F10`).
-   - La app se conectará automáticamente al servidor AWS EC2.
+- **UI:** Jetpack Compose + Navigation Compose (`ui/screen`, `ui/components`, `navigation`).
+- **ViewModels:** estado de pantallas y sesión (`viewmodel`).
+- **Repositorios:** acceso a datos con el DAO o la API por constructor (`repository`, `ServiceLocator`).
+- **Reglas de negocio:** `ReglasInventario` (validación de movimientos, cálculo de stock y stock bajo).
+- **Datos locales:** Room (`data/local`) para productos y movimientos, con migración y esquema exportado en `app/schemas`.
+- **Datos remotos:** Retrofit + Gson (`data/remote`) para el backend propio y la PokeAPI.
 
----
+## Endpoints utilizados
 
-## 🔐 Certificación del APK Firmado y Llave JKS
+### Backend propio
 
-El proyecto incluye la clave de firma y el ejecutable firmado en modo **Release**:
+Base: `http://34.229.47.180:8080/api/v1/` (configurable con `BASE_URL`, `BASE_URL_SERVER` o `BASE_URL_EMULATOR` en `local.properties`).
 
-- **Archivo Keystore (`.jks`):** [`Kaiju.jks`](./Kaiju.jks) (Ubicado en la raíz del repositorio).
-- **APK Firmado (`Release`):** [`app-release.apk`](./app-release.apk) (Ubicado en la raíz del repositorio).
-- **Configuración Gradle:** Firma configurada en [`app/build.gradle.kts`](./app/build.gradle.kts) mediante `signingConfigs`.
+| Método | Endpoint | Uso | Acceso |
+| --- | --- | --- | --- |
+| POST | `auth/login` | Iniciar sesión y obtener JWT | Público |
+| GET | `users` | Listar usuarios | Administrador |
+| POST | `users` | Crear usuario con rol | Administrador |
+| PUT | `users/{id}` | Editar usuario o rol | Administrador |
+| DELETE | `users/{id}` | Eliminar usuario | Administrador |
+| GET | `roles` | Consultar roles | Administrador |
+
+### API externa
+
+- `GET https://pokeapi.co/api/v2/pokemon/{id}`: datos del Pokémon mostrado en "Radar Kaiju".
+
+## Cómo ejecutar el proyecto
+
+1. Clonar el repositorio: `git clone <PEGAR_URL_REPO_APP>`.
+2. Abrir la carpeta en Android Studio y esperar el **Gradle Sync**.
+3. Verificar que exista `local.properties` con `sdk.dir` (Android Studio lo crea solo).
+4. Elegir un emulador (API 24+) o un dispositivo y presionar **Run**.
+
+Para correr las pruebas unitarias: `gradlew.bat testDebugUnitTest` (Windows) o `./gradlew testDebugUnitTest`.
+
+## Generar el APK firmado (release)
+
+La llave de firma (`Kaiju.jks`) y sus contraseñas **no se publican en el repositorio**: se entregan al docente por el canal restringido que indica la guía.
+
+1. Copiar `local.properties.example` como `local.properties`.
+2. Completar `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`. También se leen desde variables de entorno o desde `~/.gradle/gradle.properties`.
+3. Dejar el archivo `.jks` en la raíz del proyecto (o indicar su ruta en `KEYSTORE_FILE`).
+4. Ejecutar `gradlew.bat assembleRelease`. El APK queda en `app/build/outputs/apk/release/`.
+
+Si faltan las credenciales o el keystore, Gradle muestra un aviso y el APK release se genera **sin firmar**.

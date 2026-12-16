@@ -7,6 +7,23 @@ val localProperties = Properties().apply {
     }
 }
 
+// Credenciales de firma: se leen (en este orden) de local.properties, de variables de
+// entorno o de ~/.gradle/gradle.properties. Nunca se escriben en el repositorio.
+fun credencial(nombre: String): String? =
+    localProperties.getProperty(nombre)
+        ?: System.getenv(nombre)
+        ?: providers.gradleProperty(nombre).orNull
+
+val nombreKeystore = credencial("KEYSTORE_FILE") ?: "Kaiju.jks"
+val archivoKeystore = File(nombreKeystore).let { if (it.isAbsolute) it else File(rootDir, nombreKeystore) }
+val storePasswordFirma = credencial("KEYSTORE_PASSWORD")
+val aliasFirma = credencial("KEY_ALIAS")
+val keyPasswordFirma = credencial("KEY_PASSWORD")
+val firmaDisponible = archivoKeystore.exists() &&
+    !storePasswordFirma.isNullOrBlank() &&
+    !aliasFirma.isNullOrBlank() &&
+    !keyPasswordFirma.isNullOrBlank()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -42,18 +59,26 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            val ksFile = localProperties.getProperty("KEYSTORE_FILE") ?: "Kaiju.jks"
-            storeFile = file("${rootDir}/$ksFile")
-            storePassword = localProperties.getProperty("KEYSTORE_PASSWORD") ?: ""
-            keyAlias = localProperties.getProperty("KEY_ALIAS") ?: ""
-            keyPassword = localProperties.getProperty("KEY_PASSWORD") ?: ""
+        if (firmaDisponible) {
+            create("release") {
+                storeFile = archivoKeystore
+                storePassword = storePasswordFirma
+                keyAlias = aliasFirma
+                keyPassword = keyPasswordFirma
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (firmaDisponible) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn(
+                    "AVISO: faltan credenciales o el keystore; el APK release saldrá SIN firmar. " +
+                        "Revisa local.properties.example."
+                )
+            }
             optimization {
                 enable = false
             }

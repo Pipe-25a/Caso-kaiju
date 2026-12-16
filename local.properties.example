@@ -1,0 +1,16 @@
+# Plantilla de local.properties (NO subir local.properties al repositorio).
+# Copia este archivo como "local.properties" en la raíz del proyecto y completa los valores.
+
+# Ruta del Android SDK (Android Studio la completa solo al abrir el proyecto)
+sdk.dir=C\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk
+
+# --- Firma del APK release (los valores reales se entregan al docente por canal restringido) ---
+# Nombre o ruta del keystore (por defecto Kaiju.jks en la raíz del proyecto)
+KEYSTORE_FILE=Kaiju.jks
+KEYSTORE_PASSWORD=<COMPLETAR>
+KEY_ALIAS=<COMPLETAR>
+KEY_PASSWORD=<COMPLETAR>
+
+# --- URLs del backend (opcionales) ---
+# BASE_URL_EMULATOR=http://10.0.2.2:8080/api/v1/
+# BASE_URL_SERVER=http://34.229.47.180:8080/api/v1/

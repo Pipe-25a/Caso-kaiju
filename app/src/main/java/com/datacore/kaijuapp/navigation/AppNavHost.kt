@@ -38,7 +38,10 @@ fun AppNavHost(
         NotificacionHelper.actualizarAlertaStock(context, inventarioViewModel.productos.value)
     }
 
+    // Alertas de stock: Administrador y Encargado.
     val puedeGestionarInventario = usuario?.rol == Roles.ADMINISTRADOR || usuario?.rol == Roles.ENCARGADO
+    // Crear, editar y eliminar productos: solo Administrador (matriz de permisos de la guía).
+    val puedeEditarProductos = usuario?.rol == Roles.ADMINISTRADOR
     val alertasActivas = productos.count { ReglasInventario.esStockBajo(it.stockActual, it.stockMin) }
 
     NavHost(
@@ -105,12 +108,13 @@ fun AppNavHost(
         composable(Rutas.Lista.ruta) {
             PantallaCatalogo(
                 productos = productos,
-                puedeEditar = puedeGestionarInventario,
+                puedeEditar = puedeEditarProductos,
                 onVolver = { navController.popBackStack() },
-                onAgregar = { navController.navigate(Rutas.Agregar.ruta) },
-                onEditar = { navController.navigate(Rutas.Modificar.crear(it.codigo)) },
+                onAgregar = { if (puedeEditarProductos) navController.navigate(Rutas.Agregar.ruta) },
+                onEditar = { if (puedeEditarProductos) navController.navigate(Rutas.Modificar.crear(it.codigo)) },
                 onSeleccionar = { navController.navigate(Rutas.DetalleProducto.crear(it.codigo)) },
                 onEliminar = {
+                    if (!puedeEditarProductos) return@PantallaCatalogo
                     inventarioViewModel.eliminar(it)
                     NotificacionHelper.notificarAccion(
                         context, "Producto eliminado",
@@ -137,6 +141,10 @@ fun AppNavHost(
             }
         }
         composable(Rutas.Agregar.ruta) {
+            if (!puedeEditarProductos) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+                return@composable
+            }
             PantallaAgregarProducto(
                 onGuardar = {
                     val nuevo = inventarioViewModel.agregar(it)
@@ -155,7 +163,7 @@ fun AppNavHost(
         ) { backStackEntry ->
             val codigo = backStackEntry.arguments?.getString("codigo")
             val producto = productos.firstOrNull { it.codigo == codigo }
-            if (producto != null) {
+            if (producto != null && puedeEditarProductos) {
                 PantallaModificarProducto(
                     producto = producto,
                     onGuardar = {
